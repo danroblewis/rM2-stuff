@@ -3,6 +3,8 @@
 #include <unistdpp/file.h>
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <dirent.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -71,6 +73,24 @@ getInputNames(DeviceType type) {
       return rm2_paths;
   }
 }
+// The input transforms above map to the rM1/rM2 screen (1404x1872). On a
+// larger framebuffer, such as the Paper Pro's native 1620x2160 under AppLoad's
+// qtfb shim (QTFB_SHIM_MODE=RGB565), RMLIB_SCREEN_SIZE=WxH scales them to it.
+Transform
+screenScale() {
+  static const Transform result = [] {
+    const char* env = getenv("RMLIB_SCREEN_SIZE");
+    int w = 0;
+    int h = 0;
+    if (env == nullptr || sscanf(env, "%dx%d", &w, &h) != 2 || w <= 0 ||
+        h <= 0) {
+      return Transform::identity();
+    }
+    return Transform::scale(float(w) / screen_width,
+                            float(h) / screen_height);
+  }();
+  return result;
+}
 } // namespace
 
 ErrorOr<DeviceType>
@@ -97,7 +117,9 @@ getBaseDevice(std::string_view name) {
     .transform([&](auto devType) -> std::optional<BaseDevice> {
       for (const auto& device : getInputNames(devType)) {
         if (name.find(device.name) != std::string_view::npos) {
-          return device;
+          BaseDevice result = device;
+          result.transform = screenScale() * result.transform;
+          return result;
         }
       }
       return std::nullopt;

@@ -13,6 +13,9 @@ set(ARCHITECTURE "${CMAKE_SYSTEM_PROCESSOR}")
 if("${ARCHITECTURE}" STREQUAL "arm")
   set(ARCHITECTURE "armhf")
 endif()
+if("${ARCHITECTURE}" STREQUAL "aarch64")
+  set(ARCHITECTURE "arm64")
+endif()
 
 set(URL_BASE
     "https://github.com/frida/frida/releases/download/${FRIDA_VERSION}")
